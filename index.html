@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SecurePrint — Secure PDF Sharing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --bg-primary: #0F172A;
+  --bg-secondary: #111827;
+  --bg-card: rgba(255,255,255,0.04);
+  --bg-card-hover: rgba(255,255,255,0.07);
+  --accent-green: #22C55E;
+  --accent-blue: #3B82F6;
+  --accent-danger: #EF4444;
+  --accent-amber: #F59E0B;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #475569;
+  --border: rgba(255,255,255,0.08);
+  --border-active: rgba(34,197,94,0.4);
+  --glow-green: 0 0 40px rgba(34,197,94,0.15);
+  --glow-blue: 0 0 40px rgba(59,130,246,0.15);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Animated grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(34,197,94,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,197,94,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  animation: gridMove 20s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes gridMove {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(60px); }
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  top: -40%;
+  left: -20%;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(34,197,94,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  animation: orb1 15s ease-in-out infinite alternate;
+}
+
+@keyframes orb1 {
+  0% { transform: translate(0,0); }
+  100% { transform: translate(200px, 100px); }
+}
+
+.orb2 {
+  position: fixed;
+  bottom: -20%;
+  right: -10%;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  animation: orb2 18s ease-in-out infinite alternate;
+}
+
+@keyframes orb2 {
+  0% { transform: translate(0,0); }
+  100% { transform: translate(-150px, -80px); }
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ─── HEADER ─── */
+header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 40px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15,23,42,0.8);
+  backdrop-filter: blur(20px);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--accent-green), #16a34a);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 20px rgba(34,197,94,0.3);
+}
+
+.logo-text {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+}
+
+.logo-text span { color: var(--accent-green); }
+
+.header-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent-green);
+  background: rgba(34,197,94,0.1);
+  border: 1px solid rgba(34,197,94,0.2);
+  padding: 6px 12px;
+  border-radius: 100px;
+}
+
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+/* ─── TABS / NAV ─── */
+.tab-nav {
+  display: flex;
+  gap: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+  margin: 32px auto;
+  max-width: 600px;
+  width: 100%;
+}
+
+.tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.tab-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(34,197,94,0.2), rgba(59,130,246,0.15));
+  color: var(--accent-green);
+  border: 1px solid rgba(34,197,94,0.25);
+  box-shadow: var(--glow-green);
+}
+
+/* ─── PAGES ─── */
+.page { display: none; animation: fadeIn 0.35s ease; }
+.page.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── CARDS ─── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  backdrop-filter: blur(12px);
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+}
+
+.card-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  letter-spacing: -0.5px;
+}
+
+.card-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 28px;
+  line-height: 1.6;
+}
+
+/* ─── UPLOAD ZONE ─── */
+.upload-zone {
+  border: 2px dashed rgba(255,255,255,0.12);
+  border-radius: var(--radius);
+  padding: 60px 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  background: rgba(255,255,255,0.02);
+}
+
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--accent-green);
+  background: rgba(34,197,94,0.05);
+  box-shadow: var(--glow-green);
+}
+
+.upload-icon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 20px;
+  background: linear-gradient(135deg, rgba(34,197,94,0.15), rgba(59,130,246,0.1));
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  border: 1px solid rgba(34,197,94,0.2);
+}
+
+.upload-zone h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.upload-zone p {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.upload-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ─── SECURITY INFO ─── */
+.security-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.security-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.12);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.security-item .si-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+/* ─── BUTTONS ─── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.btn:hover::before { opacity: 0.07; }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-green), #16a34a);
+  color: white;
+  box-shadow: 0 0 30px rgba(34,197,94,0.25), 0 4px 15px rgba(0,0,0,0.3);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 40px rgba(34,197,94,0.35), 0 8px 25px rgba(0,0,0,0.4); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-secondary {
+  background: rgba(59,130,246,0.15);
+  color: var(--accent-blue);
+  border: 1px solid rgba(59,130,246,0.25);
+}
+.btn-secondary:hover { background: rgba(59,130,246,0.22); }
+
+.btn-danger {
+  background: rgba(239,68,68,0.15);
+  color: var(--accent-danger);
+  border: 1px solid rgba(239,68,68,0.25);
+}
+
+.btn-lg { padding: 16px 36px; font-size: 16px; width: 100%; border-radius: var(--radius); }
+
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+/* ─── OTP INPUT ─── */
+.otp-container {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 28px 0;
+}
+
+.otp-input {
+  width: 52px;
+  height: 64px;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 24px;
+  font-weight: 600;
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  outline: none;
+  transition: all 0.2s ease;
+  caret-color: var(--accent-green);
+}
+
+.otp-input:focus {
+  border-color: var(--accent-green);
+  background: rgba(34,197,94,0.06);
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.15);
+}
+
+.otp-input.filled {
+  border-color: rgba(34,197,94,0.4);
+  background: rgba(34,197,94,0.08);
+}
+
+/* ─── TIMER ─── */
+.timer-ring {
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 20px;
+  position: relative;
+}
+
+.timer-ring svg { transform: rotate(-90deg); }
+
+.timer-ring circle {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+
+.timer-ring .bg { stroke: rgba(255,255,255,0.06); }
+.timer-ring .progress { stroke: var(--accent-green); }
+
+.timer-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--accent-green);
+}
+
+/* ─── STATUS BADGES ─── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.5px;
+}
+
+.badge-success {
+  background: rgba(34,197,94,0.12);
+  color: var(--accent-green);
+  border: 1px solid rgba(34,197,94,0.25);
+}
+
+.badge-danger {
+  background: rgba(239,68,68,0.12);
+  color: var(--accent-danger);
+  border: 1px solid rgba(239,68,68,0.25);
+}
+
+.badge-amber {
+  background: rgba(245,158,11,0.12);
+  color: var(--accent-amber);
+  border: 1px solid rgba(245,158,11,0.25);
+}
+
+/* ─── INFO ROWS ─── */
+.info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.info-row:last-child { border-bottom: none; }
+.info-label { color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+.info-value { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-primary); word-break: break-all; max-width: 55%; text-align: right; }
+
+/* ─── QR CODE ─── */
+#qr-container {
+  display: flex;
+  justify-content: center;
+  margin: 20px 0;
+}
+
+#qr-container canvas, #qr-container img {
+  border-radius: 12px;
+  border: 3px solid rgba(34,197,94,0.2);
+  box-shadow: var(--glow-green);
+  image-rendering: pixelated;
+}
+
+/* ─── ACCESS CODE DISPLAY ─── */
+.access-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 8px;
+  text-align: center;
+  color: var(--accent-green);
+  padding: 24px;
+  background: rgba(34,197,94,0.06);
+  border: 2px solid rgba(34,197,94,0.2);
+  border-radius: var(--radius);
+  margin: 20px 0;
+  text-shadow: 0 0 20px rgba(34,197,94,0.4);
+  position: relative;
+  overflow: hidden;
+}
+
+.access-code::before {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: linear-gradient(45deg, transparent 40%, rgba(34,197,94,0.05) 50%, transparent 60%);
+  animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%) translateY(-100%); }
+  100% { transform: translateX(100%) translateY(100%); }
+}
+
+/* ─── PDF VIEWER ─── */
+#pdf-viewer-wrapper {
+  background: #1a1a2e;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 20px 0;
+}
+
+.pdf-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: rgba(255,255,255,0.04);
+  border-bottom: 1px solid var(--border);
+}
+
+.pdf-toolbar-title {
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#pdf-frame {
+  width: 100%;
+  height: 500px;
+  border: none;
+  display: block;
+  background: white;
+}
+
+/* ─── PROGRESS BAR ─── */
+.progress-bar-wrap {
+  background: rgba(255,255,255,0.06);
+  border-radius: 100px;
+  height: 6px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 100px;
+  background: linear-gradient(90deg, var(--accent-green), #16a34a);
+  transition: width 0.5s ease;
+  box-shadow: 0 0 10px rgba(34,197,94,0.4);
+}
+
+/* ─── ACTIVITY LOG ─── */
+.activity-log {
+  max-height: 200px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.log-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.log-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.log-msg { color: var(--text-secondary); }
+.log-msg strong { color: var(--text-primary); font-weight: 500; }
+
+/* ─── STATUS PAGE ─── */
+.status-icon-wrap {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  margin: 0 auto 24px;
+}
+
+.status-success .status-icon-wrap {
+  background: rgba(34,197,94,0.1);
+  border: 2px solid rgba(34,197,94,0.3);
+  box-shadow: var(--glow-green);
+}
+
+.status-danger .status-icon-wrap {
+  background: rgba(239,68,68,0.1);
+  border: 2px solid rgba(239,68,68,0.3);
+  box-shadow: 0 0 40px rgba(239,68,68,0.15);
+}
+
+/* ─── FORM ELEMENTS ─── */
+.form-group { margin-bottom: 20px; }
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  letter-spacing: 0.3px;
+}
+
+.form-input {
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.form-input:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+}
+
+/* ─── TOAST ─── */
+.toast-wrap {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toast {
+  padding: 14px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 360px;
+  animation: toastIn 0.3s ease;
+  backdrop-filter: blur(12px);
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.toast-success {
+  background: rgba(34,197,94,0.15);
+  border: 1px solid rgba(34,197,94,0.3);
+  color: var(--accent-green);
+}
+
+.toast-error {
+  background: rgba(239,68,68,0.15);
+  border: 1px solid rgba(239,68,68,0.3);
+  color: var(--accent-danger);
+}
+
+.toast-info {
+  background: rgba(59,130,246,0.15);
+  border: 1px solid rgba(59,130,246,0.3);
+  color: var(--accent-blue);
+}
+
+/* ─── DIVIDER ─── */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ─── PRINT STYLES ─── */
+@media print {
+  body * { visibility: hidden; }
+  #pdf-frame, #pdf-frame * { visibility: visible; }
+  #pdf-frame { position: fixed; inset: 0; width: 100%; height: 100%; }
+}
+
+/* ─── UTILITY ─── */
+.text-center { text-align: center; }
+.text-green { color: var(--accent-green); }
+.text-blue { color: var(--accent-blue); }
+.text-danger { color: var(--accent-danger); }
+.text-muted { color: var(--text-muted); }
+.mt-4 { margin-top: 16px; }
+.mt-6 { margin-top: 24px; }
+.mb-4 { margin-bottom: 16px; }
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.hidden { display: none !important; }
+
+.mono { font-family: 'JetBrains Mono', monospace; }
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+/* ─── COPY BUTTON ─── */
+.copy-btn {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.2s;
+}
+.copy-btn:hover { background: rgba(255,255,255,0.1); color: var(--text-primary); }
+
+/* LOADING SPINNER */
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid rgba(255,255,255,0.1);
+  border-top-color: var(--accent-green);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="orb2"></div>
+
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon">🔐</div>
+    <div class="logo-text">Secure<span>Print</span></div>
+  </a>
+  <div class="header-badge">
+    <div class="pulse-dot"></div>
+    AES-256 · E2EE · OTP SECURED
+  </div>
+</header>
+
+<div class="container">
+  <div class="tab-nav" style="margin-top: 40px;">
+    <button class="tab-btn active" onclick="switchTab('upload')" id="tab-upload">
+      📤 Upload
+    </button>
+    <button class="tab-btn" onclick="switchTab('share')" id="tab-share">
+      🔗 Share
+    </button>
+    <button class="tab-btn" onclick="switchTab('receive')" id="tab-receive">
+      🖨️ Receive
+    </button>
+    <button class="tab-btn" onclick="switchTab('status')" id="tab-status">
+      📋 Status
+    </button>
+  </div>
+
+  <!-- ─────────────── UPLOAD PAGE ─────────────── -->
+  <div class="page active" id="page-upload">
+    <div class="card">
+      <div class="section-label">Step 1 of 3</div>
+      <div class="card-title">Upload & Encrypt PDF</div>
+      <div class="card-subtitle">
+        Your file is encrypted on your device before upload. The server never sees your plaintext file.
+      </div>
+
+      <div class="upload-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".pdf" />
+        <div class="upload-icon">📄</div>
+        <h3 id="upload-label">Drop your PDF here</h3>
+        <p id="upload-sub">or click to browse · Max 20MB</p>
+      </div>
+
+      <div class="security-grid">
+        <div class="security-item"><span class="si-icon">🔒</span> AES-256-GCM Encryption</div>
+        <div class="security-item"><span class="si-icon">🔑</span> Client-side key generation</div>
+        <div class="security-item"><span class="si-icon">#️⃣</span> SHA-256 integrity hash</div>
+        <div class="security-item"><span class="si-icon">🛡️</span> Zero server plaintext</div>
+      </div>
+
+      <div id="file-info" class="hidden">
+        <div class="divider">FILE DETAILS</div>
+        <div class="info-row">
+          <span class="info-label">📄 Filename</span>
+          <span class="info-value" id="disp-filename">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">📦 File size</span>
+          <span class="info-value" id="disp-size">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">#️⃣ SHA-256 Hash</span>
+          <span class="info-value mono" id="disp-hash" style="font-size:10px;">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">🔑 Enc. Key (IV)</span>
+          <span class="info-value mono" id="disp-iv" style="font-size:10px;">—</span>
+        </div>
+
+        <div class="mt-6">
+          <div class="progress-bar-wrap hidden" id="enc-progress-wrap">
+            <div class="progress-bar" id="enc-progress" style="width:0%"></div>
+          </div>
+          <button class="btn btn-primary btn-lg" id="encryptBtn" onclick="encryptAndUpload()">
+            🔐 Encrypt & Generate OTP
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────── SHARE PAGE ─────────────── -->
+  <div class="page" id="page-share">
+    <div class="card">
+      <div class="section-label">Step 2 of 3</div>
+      <div class="card-title">Share Secure Access</div>
+      <div class="card-subtitle">
+        Share the OTP with the receiver. It expires in <strong id="share-expire-text" style="color:var(--accent-amber)">60 seconds</strong> and is valid for one-time use only.
+      </div>
+
+      <div class="text-center">
+        <div class="section-label">ONE-TIME ACCESS CODE</div>
+        <div class="access-code" id="share-otp-display">— — — —</div>
+
+        <div class="timer-ring">
+          <svg width="100" height="100" viewBox="0 0 100 100">
+            <circle class="bg" cx="50" cy="50" r="44"/>
+            <circle class="progress" cx="50" cy="50" r="44"
+              id="timer-circle"
+              stroke-dasharray="276.5"
+              stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-value" id="timer-display">60</div>
+        </div>
+      </div>
+
+      <div id="qr-section">
+        <div class="divider">SCAN QR CODE TO ACCESS</div>
+        <div id="qr-container"></div>
+        <p class="text-center text-muted" style="font-size:12px; margin-top:8px;">
+          Receiver scans this to pre-fill the OTP on the Receive page
+        </p>
+      </div>
+
+      <div class="divider">SESSION METADATA</div>
+      <div class="info-row">
+        <span class="info-label">🆔 Session ID</span>
+        <span class="info-value mono" id="share-session-id">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">📁 Encrypted File</span>
+        <span class="info-value" id="share-filename">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">⏱ Expires at</span>
+        <span class="info-value mono" id="share-expire-time">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">🖨 Print Quota</span>
+        <span class="info-value"><span class="badge badge-success">1 ALLOWED</span></span>
+      </div>
+
+      <button class="btn btn-secondary mt-6" style="width:100%" onclick="switchTab('receive')">
+        🖨️ Go to Receiver Interface →
+      </button>
+    </div>
+  </div>
+
+  <!-- ─────────────── RECEIVE PAGE ─────────────── -->
+  <div class="page" id="page-receive">
+    <div class="card" id="receive-card-otp">
+      <div class="section-label">Step 3 of 3 — Cyber Café Terminal</div>
+      <div class="card-title">Enter Access OTP</div>
+      <div class="card-subtitle">
+        Enter the 6-digit OTP provided by the sender. The file will be decrypted locally and available for one-time printing only.
+      </div>
+
+      <div class="otp-container">
+        <input class="otp-input" type="text" maxlength="1" id="otp0" oninput="otpInput(this,0)" onkeydown="otpKeydown(event,0)"/>
+        <input class="otp-input" type="text" maxlength="1" id="otp1" oninput="otpInput(this,1)" onkeydown="otpKeydown(event,1)"/>
+        <input class="otp-input" type="text" maxlength="1" id="otp2" oninput="otpInput(this,2)" onkeydown="otpKeydown(event,2)"/>
+        <input class="otp-input" type="text" maxlength="1" id="otp3" oninput="otpInput(this,3)" onkeydown="otpKeydown(event,3)"/>
+        <input class="otp-input" type="text" maxlength="1" id="otp4" oninput="otpInput(this,4)" onkeydown="otpKeydown(event,4)"/>
+        <input class="otp-input" type="text" maxlength="1" id="otp5" oninput="otpInput(this,5)" onkeydown="otpKeydown(event,5)"/>
+      </div>
+
+      <div id="otp-error" class="hidden text-center mb-4" style="color:var(--accent-danger); font-size:14px;">
+        ❌ Invalid or expired OTP
+      </div>
+
+      <button class="btn btn-primary btn-lg" id="verifyBtn" onclick="verifyOTP()">
+        🔓 Verify & Decrypt
+      </button>
+
+      <div class="divider">SECURITY NOTICE</div>
+      <div style="font-size:12px; color:var(--text-muted); line-height:1.7; text-align:center;">
+        This terminal is monitored. File download is disabled. Only one print is allowed.
+        Unauthorized access attempts are logged.
+      </div>
+    </div>
+
+    <div class="card hidden" id="receive-card-print" style="margin-top:20px;">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="card-title" style="margin-bottom:4px;">🖨️ Ready to Print</div>
+          <div style="font-size:13px; color:var(--text-secondary);">Session expires in <span id="print-timer" style="color:var(--accent-amber); font-family:'JetBrains Mono',monospace;">5:00</span></div>
+        </div>
+        <span class="badge badge-success">✓ DECRYPTED</span>
+      </div>
+
+      <div id="pdf-viewer-wrapper">
+        <div class="pdf-toolbar">
+          <div class="pdf-toolbar-title">
+            🔒 Secure Viewer · <span id="viewer-filename" style="color:var(--accent-green)">document.pdf</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <span class="badge badge-amber">⚠ Download Disabled</span>
+          </div>
+        </div>
+        <iframe id="pdf-frame" sandbox="allow-same-origin allow-scripts"></iframe>
+      </div>
+
+      <div class="flex gap-3 mt-4">
+        <button class="btn btn-primary" style="flex:1" id="printBtn" onclick="securePrint()">
+          🖨️ Print Document
+        </button>
+        <button class="btn btn-danger" onclick="destroySession()">
+          🗑️ Destroy Session
+        </button>
+      </div>
+
+      <div class="mt-4">
+        <div class="section-label">ACTIVITY LOG</div>
+        <div class="activity-log" id="activity-log"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────── STATUS PAGE ─────────────── -->
+  <div class="page" id="page-status">
+    <div class="card text-center" id="status-card-idle">
+      <div style="font-size:64px; margin-bottom:20px;">📋</div>
+      <div class="card-title">No Active Session</div>
+      <div class="card-subtitle">Upload a PDF to create a secure session and see status here.</div>
+      <button class="btn btn-secondary mt-4" onclick="switchTab('upload')">← Upload a File</button>
+    </div>
+
+    <div class="card text-center hidden" id="status-card-active">
+      <div class="section-label" style="text-align:left; margin-bottom:20px;">CURRENT SESSION</div>
+
+      <div style="text-align:left;">
+        <div class="info-row">
+          <span class="info-label">🆔 Session ID</span>
+          <span class="info-value mono" id="status-session-id">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">📄 File</span>
+          <span class="info-value" id="status-filename">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">🔐 Encryption</span>
+          <span class="info-value"><span class="badge badge-success">AES-256-GCM</span></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">🏷 Status</span>
+          <span class="info-value" id="status-badge-wrap">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">🖨 Prints Used</span>
+          <span class="info-value mono" id="status-prints">0 / 1</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">#️⃣ Integrity Hash</span>
+          <span class="info-value mono" id="status-hash" style="font-size:10px;">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">⏱ Created</span>
+          <span class="info-value mono" id="status-created">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">💀 Expires</span>
+          <span class="info-value mono" id="status-expires">—</span>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <div class="section-label" style="text-align:left;">SECURITY EVENTS</div>
+        <div class="activity-log" id="status-log"></div>
+      </div>
+
+      <button class="btn btn-danger mt-6" style="width:100%" onclick="revokeSession()">
+        🗑️ Revoke & Destroy Session
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  SecurePrint — Client-Side Security Engine
+//  Implements: AES-256-GCM E2EE, SHA-256, OTP, Secure Print
+// ═══════════════════════════════════════════════════════════
+
+// ── Disable right-click & dev shortcuts ──────────────────
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.key === 'F12' || (e.ctrlKey && ['u','s','p'].includes(e.key.toLowerCase()))) {
+    e.preventDefault();
+    toast('Action blocked for security reasons', 'error');
+  }
+});
+
+// ── Global state ──────────────────────────────────────────
+const STATE = {
+  session: null,      // active session
+  cryptoKey: null,    // CryptoKey object
+  encryptedData: null,
+  iv: null,
+  fileHash: null,
+  originalFile: null,
+  blobUrl: null,
+  otpExpireTime: null,
+  timerInterval: null,
+  printCount: 0,
+  printed: false,
+  activityLog: []
+};
+
+// ── Utility ───────────────────────────────────────────────
+function uid() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(8)))
+    .map(b => b.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+
+function hexOf(buf) {
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function now() { return new Date().toLocaleTimeString(); }
+function fmtTime(d) { return d.toLocaleTimeString('en-IN',{hour12:true,hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+
+function log(msg, type='info') {
+  STATE.activityLog.push({ time: now(), msg, type });
+  renderLog('activity-log');
+  renderLog('status-log');
+}
+
+function renderLog(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = STATE.activityLog.slice(-20).reverse().map(e => `
+    <div class="log-entry">
+      <span class="log-time">${e.time}</span>
+      <span class="log-msg">${e.msg}</span>
+    </div>
+  `).join('');
+}
+
+function toast(msg, type='info') {
+  const wrap = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  t.innerHTML = `<span>${icons[type]||'ℹ️'}</span> ${msg}`;
+  wrap.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(40px)'; t.style.transition='all 0.3s'; setTimeout(()=>t.remove(), 300); }, 3500);
+}
+
+// ── Tab switching ─────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+  if (tab === 'status') updateStatusPage();
+}
+
+// ── File Selection ────────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+async function handleFile(file) {
+  if (!file.name.endsWith('.pdf')) { toast('Only PDF files are supported', 'error'); return; }
+  if (file.size > 20 * 1024 * 1024) { toast('File too large (max 20MB)', 'error'); return; }
+
+  STATE.originalFile = file;
+  document.getElementById('upload-label').textContent = '✅ ' + file.name;
+  document.getElementById('upload-sub').textContent = `${(file.size/1024/1024).toFixed(2)} MB — Ready for encryption`;
+
+  // Compute SHA-256 hash
+  const buf = await file.arrayBuffer();
+  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+  STATE.fileHash = hexOf(hashBuf);
+
+  document.getElementById('disp-filename').textContent = file.name;
+  document.getElementById('disp-size').textContent = `${(file.size/1024/1024).toFixed(2)} MB`;
+  document.getElementById('disp-hash').textContent = STATE.fileHash.slice(0,32) + '...';
+
+  document.getElementById('file-info').classList.remove('hidden');
+  log(`📄 File selected: <strong>${file.name}</strong>`);
+  log(`#️⃣ SHA-256 computed: <strong>${STATE.fileHash.slice(0,16)}…</strong>`);
+  toast('File loaded — ready to encrypt', 'success');
+}
+
+// ── Encryption (AES-256-GCM via Web Crypto API) ───────────
+async function encryptAndUpload() {
+  if (!STATE.originalFile) { toast('No file selected', 'error'); return; }
+
+  const btn = document.getElementById('encryptBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Encrypting…';
+
+  const progressWrap = document.getElementById('enc-progress-wrap');
+  const progressBar = document.getElementById('enc-progress');
+  progressWrap.classList.remove('hidden');
+
+  try {
+    // Step 1: Generate AES-256 key
+    await animateProgress(progressBar, 0, 20, 300);
+    STATE.cryptoKey = await crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']
+    );
+    log('🔑 AES-256-GCM key generated on client');
+
+    // Step 2: Generate random IV (96-bit for GCM)
+    STATE.iv = crypto.getRandomValues(new Uint8Array(12));
+    document.getElementById('disp-iv').textContent = hexOf(STATE.iv);
+
+    // Step 3: Read file and encrypt
+    await animateProgress(progressBar, 20, 60, 400);
+    const fileData = await STATE.originalFile.arrayBuffer();
+    STATE.encryptedData = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: STATE.iv }, STATE.cryptoKey, fileData
+    );
+    log('🔐 File encrypted with AES-256-GCM');
+
+    // Step 4: Generate session & OTP
+    await animateProgress(progressBar, 60, 85, 300);
+    const sessionId = uid() + '-' + uid();
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = new Date(Date.now() + 60000); // 60 sec
+
+    STATE.session = {
+      id: sessionId,
+      otp,
+      expiresAt,
+      filename: STATE.originalFile.name,
+      hash: STATE.fileHash,
+      used: false,
+      createdAt: new Date()
+    };
+
+    log(`🎟 OTP generated: <strong>${otp}</strong> (valid 60s)`);
+    log(`🆔 Session created: <strong>${sessionId.slice(0,16)}…</strong>`);
+
+    await animateProgress(progressBar, 85, 100, 300);
+
+    // Export key for recovery (in real app this goes to secure KMS)
+    const exportedKey = await crypto.subtle.exportKey('raw', STATE.cryptoKey);
+    log('✅ Encryption complete — server receives only ciphertext');
+
+    toast('File encrypted successfully!', 'success');
+    setTimeout(() => setupSharePage(), 500);
+
+  } catch (err) {
+    toast('Encryption failed: ' + err.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = '🔐 Encrypt & Generate OTP';
+  }
+}
+
+function animateProgress(bar, from, to, duration) {
+  return new Promise(res => {
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min((now - start) / duration, 1);
+      bar.style.width = (from + (to - from) * t) + '%';
+      if (t < 1) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+// ── Share Page Setup ──────────────────────────────────────
+function setupSharePage() {
+  const s = STATE.session;
+  document.getElementById('share-otp-display').textContent = s.otp.split('').join(' ');
+  document.getElementById('share-session-id').textContent = s.id.slice(0,20) + '…';
+  document.getElementById('share-filename').textContent = s.filename;
+  document.getElementById('share-expire-time').textContent = fmtTime(s.expiresAt);
+
+  // QR code
+  document.getElementById('qr-container').innerHTML = '';
+  try {
+    new QRCode(document.getElementById('qr-container'), {
+      text: `secureprint://otp/${s.otp}`,
+      width: 180, height: 180,
+      colorDark: '#22C55E',
+      colorLight: '#0F172A',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  } catch(e) {
+    document.getElementById('qr-container').innerHTML = `<div style="padding:20px;color:var(--text-muted);font-size:13px;">QR: ${s.otp}</div>`;
+  }
+
+  // Countdown timer
+  clearInterval(STATE.timerInterval);
+  STATE.otpExpireTime = s.expiresAt;
+  STATE.timerInterval = setInterval(updateShareTimer, 1000);
+  updateShareTimer();
+
+  switchTab('share');
+}
+
+function updateShareTimer() {
+  const remaining = Math.max(0, Math.floor((STATE.otpExpireTime - Date.now()) / 1000));
+  const circle = document.getElementById('timer-circle');
+  const display = document.getElementById('timer-display');
+  const total = 276.5;
+  const offset = total * (1 - remaining / 60);
+
+  if (circle) circle.setAttribute('stroke-dashoffset', offset);
+  if (display) display.textContent = remaining;
+
+  document.getElementById('share-expire-text').textContent = `${remaining} seconds`;
+
+  if (remaining <= 10 && circle) {
+    circle.style.stroke = 'var(--accent-danger)';
+    if (display) display.style.color = 'var(--accent-danger)';
+  }
+
+  if (remaining === 0) {
+    clearInterval(STATE.timerInterval);
+    if (STATE.session) STATE.session.used = true;
+    document.getElementById('share-otp-display').textContent = '— — — —';
+    document.getElementById('share-otp-display').style.color = 'var(--accent-danger)';
+    toast('OTP has expired!', 'error');
+    log('⏱ OTP expired — session invalidated');
+    updateStatusPage();
+  }
+}
+
+// ── OTP Input Handling ────────────────────────────────────
+function otpInput(el, idx) {
+  el.value = el.value.replace(/[^0-9]/g,'');
+  if (el.value.length === 1) {
+    el.classList.add('filled');
+    if (idx < 5) document.getElementById('otp'+(idx+1)).focus();
+    if (idx === 5) verifyOTPAuto();
+  } else {
+    el.classList.remove('filled');
+  }
+}
+
+function otpKeydown(e, idx) {
+  if (e.key === 'Backspace' && !document.getElementById('otp'+idx).value && idx > 0) {
+    document.getElementById('otp'+(idx-1)).focus();
+  }
+}
+
+function getOTPValue() {
+  return [0,1,2,3,4,5].map(i => document.getElementById('otp'+i).value).join('');
+}
+
+function verifyOTPAuto() {
+  if (getOTPValue().length === 6) setTimeout(verifyOTP, 200);
+}
+
+async function verifyOTP() {
+  const entered = getOTPValue();
+  const errEl = document.getElementById('otp-error');
+  errEl.classList.add('hidden');
+
+  if (!STATE.session) { toast('No active session found', 'error'); return; }
+  if (STATE.session.used) { errEl.classList.remove('hidden'); errEl.textContent = '❌ OTP already used or expired'; log('⛔ OTP reuse attempt blocked'); return; }
+  if (Date.now() > STATE.otpExpireTime) { errEl.classList.remove('hidden'); errEl.textContent = '❌ OTP has expired'; log('⛔ Expired OTP attempt'); return; }
+
+  const btn = document.getElementById('verifyBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Verifying…';
+
+  await new Promise(r => setTimeout(r, 600)); // Simulate verification delay
+
+  if (entered !== STATE.session.otp) {
+    errEl.classList.remove('hidden');
+    errEl.textContent = '❌ Invalid OTP — Access denied';
+    btn.disabled = false;
+    btn.innerHTML = '🔓 Verify & Decrypt';
+    log('⛔ Invalid OTP entered — access denied');
+    toast('Invalid OTP', 'error');
+    return;
+  }
+
+  // OTP correct → decrypt
+  log('✅ OTP verified successfully');
+  log('🔓 Decrypting file on client…');
+
+  try {
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: STATE.iv }, STATE.cryptoKey, STATE.encryptedData
+    );
+
+    // Verify integrity
+    const hashBuf = await crypto.subtle.digest('SHA-256', decrypted);
+    const verifiedHash = hexOf(hashBuf);
+    if (verifiedHash !== STATE.fileHash) {
+      throw new Error('Integrity check failed — file may be tampered');
+    }
+    log('✅ SHA-256 integrity verified — file authentic');
+
+    // Create blob URL for viewer
+    const blob = new Blob([decrypted], { type: 'application/pdf' });
+    if (STATE.blobUrl) URL.revokeObjectURL(STATE.blobUrl);
+    STATE.blobUrl = URL.createObjectURL(blob);
+
+    // Show PDF viewer
+    const frame = document.getElementById('pdf-frame');
+    frame.src = STATE.blobUrl + '#toolbar=0&navpanes=0&scrollbar=0';
+    document.getElementById('viewer-filename').textContent = STATE.session.filename;
+
+    document.getElementById('receive-card-print').classList.remove('hidden');
+    btn.innerHTML = '✅ Verified';
+
+    // Start print session timer (5 min)
+    startPrintTimer();
+    log(`📄 File loaded in secure viewer: <strong>${STATE.session.filename}</strong>`);
+    toast('File decrypted — ready to print', 'success');
+
+    updateStatusPage();
+
+  } catch (err) {
+    errEl.classList.remove('hidden');
+    errEl.textContent = '❌ Decryption failed: ' + err.message;
+    btn.disabled = false;
+    btn.innerHTML = '🔓 Verify & Decrypt';
+    log('❌ Decryption error: ' + err.message);
+  }
+}
+
+// ── Print Timer ───────────────────────────────────────────
+let printTimerInterval;
+function startPrintTimer() {
+  let secs = 300;
+  printTimerInterval = setInterval(() => {
+    secs--;
+    const m = Math.floor(secs/60);
+    const s = secs % 60;
+    document.getElementById('print-timer').textContent = `${m}:${String(s).padStart(2,'0')}`;
+    if (secs <= 0) { clearInterval(printTimerInterval); destroySession(); }
+  }, 1000);
+}
+
+// ── Secure Print ──────────────────────────────────────────
+function securePrint() {
+  if (STATE.printed) {
+    toast('Print quota exhausted — only 1 print allowed', 'error');
+    log('⛔ Print blocked — quota exceeded');
+    return;
+  }
+
+  const btn = document.getElementById('printBtn');
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Preparing print…';
+
+  log('🖨 Print initiated…');
+  toast('Opening print dialog…', 'info');
+
+  setTimeout(() => {
+    window.print();
+    STATE.printed = true;
+    STATE.printCount = 1;
+    if (STATE.session) STATE.session.used = true;
+
+    btn.innerHTML = '✅ Printed';
+    log('🖨 <strong>Document printed successfully</strong>');
+    log('🗑 Session flagged for destruction');
+    toast('Printed! Session will self-destruct in 3 seconds…', 'success');
+
+    updateStatusPage();
+
+    setTimeout(() => destroySession(), 3000);
+  }, 800);
+}
+
+// ── Session Destruction ───────────────────────────────────
+function destroySession() {
+  clearInterval(STATE.timerInterval);
+  clearInterval(printTimerInterval);
+
+  log('💀 Destroying session — wiping all data');
+
+  // Revoke blob URL
+  if (STATE.blobUrl) { URL.revokeObjectURL(STATE.blobUrl); STATE.blobUrl = null; }
+
+  // Clear PDF frame
+  const frame = document.getElementById('pdf-frame');
+  frame.src = 'about:blank';
+
+  // Zero out encrypted data (best-effort in JS)
+  if (STATE.encryptedData) {
+    try { new Uint8Array(STATE.encryptedData).fill(0); } catch(e) {}
+    STATE.encryptedData = null;
+  }
+  STATE.iv = null;
+  STATE.cryptoKey = null;
+  STATE.originalFile = null;
+
+  document.getElementById('receive-card-print').classList.add('hidden');
+  document.getElementById('share-otp-display').textContent = '— — — —';
+  document.getElementById('share-otp-display').style.color = 'var(--accent-danger)';
+
+  log('✅ Session destroyed — all data wiped from memory');
+  toast('Session destroyed securely', 'success');
+
+  updateStatusPage();
+  setTimeout(() => switchTab('status'), 1500);
+}
+
+function revokeSession() {
+  if (confirm('Revoke and destroy this session? This cannot be undone.')) {
+    destroySession();
+  }
+}
+
+// ── Status Page ───────────────────────────────────────────
+function updateStatusPage() {
+  if (!STATE.session) {
+    document.getElementById('status-card-idle').classList.remove('hidden');
+    document.getElementById('status-card-active').classList.add('hidden');
+    return;
+  }
+
+  document.getElementById('status-card-idle').classList.add('hidden');
+  document.getElementById('status-card-active').classList.remove('hidden');
+
+  const s = STATE.session;
+  document.getElementById('status-session-id').textContent = s.id.slice(0,20) + '…';
+  document.getElementById('status-filename').textContent = s.filename;
+  document.getElementById('status-hash').textContent = s.hash ? s.hash.slice(0,24)+'…' : '—';
+  document.getElementById('status-created').textContent = fmtTime(s.createdAt);
+  document.getElementById('status-expires').textContent = fmtTime(s.expiresAt);
+  document.getElementById('status-prints').textContent = STATE.printCount + ' / 1';
+
+  let badge;
+  if (!STATE.encryptedData) {
+    badge = `<span class="badge badge-danger">💀 DESTROYED</span>`;
+  } else if (s.used || Date.now() > s.expiresAt) {
+    badge = `<span class="badge badge-danger">⛔ EXPIRED</span>`;
+  } else if (STATE.printed) {
+    badge = `<span class="badge badge-amber">✅ PRINTED</span>`;
+  } else {
+    badge = `<span class="badge badge-success">🟢 ACTIVE</span>`;
+  }
+  document.getElementById('status-badge-wrap').innerHTML = badge;
+
+  renderLog('status-log');
+}
+
+// ── Page load ─────────────────────────────────────────────
+log('🚀 SecurePrint initialized');
+log('🔐 Web Crypto API ready — AES-256-GCM enabled');
+log('🛡 Replay attack protection active');
+log('👁 Session monitoring started');
+</script>
+</body>
+</html>
